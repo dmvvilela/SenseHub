@@ -1,0 +1,110 @@
+# IoT Stack Architecture Diagram (Wide Format - 160 chars)
+
+## Data Flow & Service Connections
+
+```
+                                                    📱 ESP32 Devices (x4)
+                                                           |
+                                                           | MQTT/TCP
+                                                           | Port 8883
+                                                           | (Authenticated)
+                                                           |
+                                                           v
+    ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    │                                                    🔥 FIREWALL (UFW)                                                                                    │
+    │                                                  Port 8883: OPEN ✅                                                                                    │
+    └─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                                           |
+                                                           v
+    ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    │                                                🐳 DOCKER NETWORK (iot-network)                                                                         │
+    │                                                                                                                                                         │
+    │                                                                                                                                                         │
+    │  ┌─────────────────────────────┐                          ┌─────────────────────────────┐                          ┌─────────────────────────────┐ │
+    │  │         📡 MOSQUITTO        │     Internal Network      │         🔄 TELEGRAF         │        Dual Output        │         💾 INFLUXDB         │ │
+    │  │        MQTT Broker          │ ─────────────────────────▶│       Data Pipeline         │ ─────────────────────────▶│       Time-series DB        │ │
+    │  │       Port: 8883            │     tcp://mosquitto:8883  │       (MQTT Consumer)       │      JSON + Time-series   │       Port: 8086            │ │
+    │  │                             │                           │                             │                           │    Bucket: iot-data         │ │
+    │  │    Authentication:          │                           │      Processes:             │                           │    Org: iot-org             │ │
+    │  │    • admin (secure)         │                           │      • JSON parsing         │                           │                             │ │
+    │  │    • test (secure)          │                           │      • Data transformation  │                           │    External Access:         │ │
+    │  │    • sensor (ESP32)         │                           │      • Topic tagging        │                           │    65.109.89.213:8086      │ │
+    │  │                             │                           │                             │                           │                             │ │
+    │  │    Topics:                  │                           │      Authentication:        │                           └─────────────┬───────────────┘ │
+    │  │    sensors/+/data           │                           │      sensor:password        │                                         │                 │
+    │  │    sensors/+/status         │                           │                             │                                         │                 │
+    │  │    esp32/+/telemetry        │                           └─────────────┬───────────────┘                                         │                 │
+    │  │                             │                                         │                                                         │                 │
+    │  │    External Access:         │                                         │ Console Output                                          │                 │
+    │  │    65.109.89.213:8883       │                                         v                                                         │                 │
+    │  └─────────────────────────────┘                           ┌─────────────────────────────┐                                         │                 │
+    │                                                            │         📄 CONSOLE         │                                         │                 │
+    │                                                            │      Logs (stdout)         │                                         │                 │
+    │                                                            │                            │                                         │                 │
+    │                                                            │    View with:              │                                         │                 │
+    │                                                            │    docker compose logs     │                                         │                 │
+    │                                                            │    -f telegraf             │                                         │                 │
+    │                                                            └─────────────────────────────┘                                         │                 │
+    │                                                                                                                                      │                 │
+    │                                                                                                                                      v                 │
+    │  ┌─────────────────────────────┐                          ┌─────────────────────────────┐                          ┌─────────────────────────────┐ │
+    │  │         📊 GRAFANA          │     InfluxDB Queries      │         📋 GRAYLOG          │      Database Storage     │         🍃 MONGODB          │ │
+    │  │      Dashboards & UI        │ ◀────────────────────────│       Log Management        │ ─────────────────────────▶│       Document Store        │ │
+    │  │       Port: 3001            │      Flux Queries         │       Port: 9001            │      Connection String     │       Internal Only         │ │
+    │  │                             │                           │       (Currently Issues)    │                           │                             │ │
+    │  │    Features:                │                           │                             │                           │    Stores:                  │ │
+    │  │    • Real-time dashboards   │                           │    Would provide:           │                           │    • User accounts          │ │
+    │  │    • Data visualization     │                           │    • Log search             │                           │    • Configurations         │ │
+    │  │    • Alerting (configured)  │                           │    • Log analysis           │                           │    • Dashboards             │ │
+    │  │    • Pre-configured         │                           │    • GELF input             │                           │                             │ │
+    │  │      InfluxDB datasource    │                           │                             │                           └─────────────────────────────┘ │
+    │  │                             │                           └─────────────┬───────────────┘                                                         │
+    │  │    External Access:         │                                         │                                                                         │
+    │  │    65.109.89.213:3001       │                                         │ Search Backend                                                      │
+    │  │                             │                                         v                                                                         │
+    │  └─────────────────────────────┘                           ┌─────────────────────────────┐                                                         │
+    │                                                            │       🔍 OPENSEARCH        │                                                         │
+    │                                                            │       Search Engine         │                                                         │
+    │                                                            │       Internal Only         │                                                         │
+    │                                                            │                             │                                                         │
+    │                                                            │    Features:                │                                                         │
+    │                                                            │    • Full-text search       │                                                         │
+    │                                                            │    • Indexing               │                                                         │
+    │                                                            │    • Query processing       │                                                         │
+    │                                                            │    • (Currently Issues)     │                                                         │
+    │                                                            └─────────────────────────────┘                                                         │
+    └─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                                           |
+                                                      Port Mapping
+                                                           |
+    ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    │                                                    🌐 HOST SYSTEM                                                                                       │
+    │                                                 (65.109.89.213)                                                                                        │
+    │                                                                                                                                                         │
+    │                                                                                                                                                         │
+    │                Port 8883 → MQTT Broker         Port 3001 → Grafana         Port 8086 → InfluxDB         Port 9001 → Graylog                         │
+    │              (ESP32 & External Access)         (Web Dashboard)             (Database Admin)            (Log Management)                               │
+    │                                                                                                                                                         │
+    │                                    🔥 UFW Firewall: 8883/tcp OPEN, Others via Nginx Proxy                                                             │
+    │                                                                                                                                                         │
+    └─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                                           |
+                                                           v
+                                                  👤 Local Machine
+                                                (Testing & Monitoring)
+                                              mosquitto-clients, MQTT Explorer
+```
+
+## Working Data Path
+```
+ESP32 📱 ─MQTT─▶ Mosquitto 📡 ─TCP─▶ Telegraf 🔄 ─HTTP─▶ InfluxDB 💾 ─Flux─▶ Grafana 📊
+                                       ├─Console─▶ Logs 📄
+                                       └─GELF─▶ Graylog 📋 (Issues)
+```
+
+## Authentication Flow
+```
+ESP32 (sensor:secure_password) ─▶ MQTT Auth ─▶ Internal Network (No Auth Required)
+Local (test:secure_password)   ─▶           ─▶
+Admin (admin:secure_password)  ─▶           ─▶
+```
