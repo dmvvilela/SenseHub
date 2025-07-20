@@ -5,14 +5,12 @@ datasources:
     type: influxdb
     access: proxy
     url: http://influxdb:8086
-    database: iot-data
-    user: admin
     jsonData:
       version: Flux
       organization: iot-org
       defaultBucket: iot-data
       tlsSkipVerify: true
     secureJsonData:
-      token: telegraf-token
+      token: telegraf-token-secure
     isDefault: true
     editable: true
