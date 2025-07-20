@@ -9,7 +9,7 @@ services:
       - ./mosquitto/data:/mosquitto/data
       - ./certs:/certs:ro
     ports:
-      - "8883:8883"
+      - "42883:1883"
 
   telegraf:
     image: telegraf:1.30
@@ -64,14 +64,14 @@ services:
     environment:
       GRAYLOG_PASSWORD_SECRET: ${GRAYLOG_PASSWORD_SECRET}
       GRAYLOG_ROOT_PASSWORD_SHA2: ${GRAYLOG_ROOT_PASSWORD_SHA2}
-      GRAYLOG_HTTP_EXTERNAL_URI: http://localhost:9001/
+      GRAYLOG_HTTP_EXTERNAL_URI: https://graylog.iot.ok-it.org/
       GRAYLOG_ELASTICSEARCH_HOSTS: http://opensearch:9200
       GRAYLOG_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/graylog?authSource=admin
     ports:
-      - "9001:9000"        # Web UI
-      - "12201:12201/udp"  # GELF UDP input
-      - "1514:1514"        # Syslog TCP
-      - "1514:1514/udp"    # Syslog UDP
+      - "42091:9000"        # Web UI
+      - "42201:12201/udp"   # GELF UDP input
+      - "42514:1514"        # Syslog TCP
+      - "42514:1514/udp"    # Syslog UDP
     volumes:
       - graylog_data:/usr/share/graylog/data
 
@@ -90,7 +90,7 @@ services:
     volumes:
       - influxdb_data:/var/lib/influxdb2
     ports:
-      - "8086:8086"
+      - "42086:8086"
 
   grafana:
     image: grafana/grafana:10.4.0
@@ -105,7 +105,7 @@ services:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
-      - "3001:3000"
+      - "42001:3000"
 
 networks:
   iot-network:

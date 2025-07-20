@@ -30,17 +30,17 @@ Or use mosquitto clients: https://mosquitto.org/download/
 
 ### 1. Test Connection & Authentication:
 ```bash
-mosquitto_pub -h 65.109.89.213 -p 8883 -u test -P test123 -t "test/hello" -m "Hello from local!"
+mosquitto_pub -h 65.109.89.213 -p 42883 -u test -P test123 -t "test/hello" -m "Hello from local!"
 ```
 
 ### 2. Subscribe to All Messages:
 ```bash
-mosquitto_sub -h 65.109.89.213 -p 8883 -u test -P test123 -t '#'
+mosquitto_sub -h 65.109.89.213 -p 42883 -u test -P test123 -t '#'
 ```
 
 ### 3. Send ESP32-like Sensor Data:
 ```bash
-mosquitto_pub -h 65.109.89.213 -p 8883 -u test -P test123 -t "sensors/test_device/data" -m '{
+mosquitto_pub -h 65.109.89.213 -p 42883 -u test -P test123 -t "sensors/test_device/data" -m '{
   "timestamp": 1721500000,
   "temperature": 23.5,
   "humidity": 45.2,
@@ -51,7 +51,7 @@ mosquitto_pub -h 65.109.89.213 -p 8883 -u test -P test123 -t "sensors/test_devic
 
 ### 4. Monitor Specific Device:
 ```bash
-mosquitto_sub -h 65.109.89.213 -p 8883 -u test -P test123 -t "sensors/+/data"
+mosquitto_sub -h 65.109.89.213 -p 42883 -u test -P test123 -t "sensors/+/data"
 ```
 
 ## ESP32 Topics Structure
@@ -63,7 +63,7 @@ mosquitto_sub -h 65.109.89.213 -p 8883 -u test -P test123 -t "sensors/+/data"
 ## Testing with MQTT Explorer (Windows/GUI)
 
 1. **Host**: `65.109.89.213`
-2. **Port**: `8883`
+2. **Port**: `42883`
 3. **Username**: `test`
 4. **Password**: `test123`
 5. **Protocol**: `mqtt://` (not mqtts:// since TLS is disabled for testing)
@@ -72,11 +72,11 @@ mosquitto_sub -h 65.109.89.213 -p 8883 -u test -P test123 -t "sensors/+/data"
 
 After sending messages, check:
 1. **Telegraf logs**: `docker compose logs -f telegraf`
-2. **InfluxDB**: Query data at http://65.109.89.213:8086
-3. **Grafana**: Create dashboards at http://65.109.89.213:3001
+2. **InfluxDB**: Query data at http://65.109.89.213:42086
+3. **Grafana**: Create dashboards at http://65.109.89.213:42001
 
 ## Troubleshooting
 
-- **Connection refused**: Check firewall (port 8883)
+- **Connection refused**: Check firewall (port 42883)
 - **Authentication failed**: Verify username/password
 - **Protocol error**: Ensure using `mqtt://` not `mqtts://`

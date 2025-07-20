@@ -4,7 +4,7 @@ Complete dockerized IoT monitoring solution with TLS-secured MQTT, log aggregati
 
 ## Architecture
 
-- **Mosquitto**: TLS-secured MQTT broker (port 8883)
+- **Mosquitto**: TLS-secured MQTT broker (port 42883)
 - **Telegraf**: Converts MQTT JSON to GELF format
 - **Graylog**: Log storage and search (port 9000)
 - **InfluxDB**: Time-series database
@@ -33,7 +33,7 @@ Complete dockerized IoT monitoring solution with TLS-secured MQTT, log aggregati
 Connect your ESP32 devices to MQTT broker:
 
 - **Host**: your-server-ip
-- **Port**: 8883 (TLS)
+- **Port**: 42883 (TLS)
 - **Username**: sensor
 - **Password**: (check output.txt)
 - **Topics**: 
@@ -156,10 +156,10 @@ source .env && echo $GRAYLOG_ROOT_PASSWORD
 **⚠️ Graylog is currently not accessible** due to Elasticsearch/OpenSearch compatibility issues on this server.
 
 **✅ Working Services:**
-- **MQTT Broker**: 65.109.89.213:8883 (Ready for ESP32 connections)
+- **MQTT Broker**: 65.109.89.213:42883 (Ready for ESP32 connections)
 - **Telegraf**: Converting MQTT → InfluxDB (Working)
-- **InfluxDB**: http://65.109.89.213:8086 (Time-series database - Working)
-- **Grafana**: http://65.109.89.213:3001 (Dashboards - Working)
+- **InfluxDB**: http://65.109.89.213:42086 (Time-series database - Working)
+- **Grafana**: http://65.109.89.213:42001 (Dashboards - Working)
 
 **🔧 Graylog Troubleshooting:**
 The issue is with Elasticsearch/OpenSearch not starting properly on this server configuration. 
@@ -174,3 +174,32 @@ This is likely due to memory mapping or security policies.
 **📊 Alternative Logging:**
 - Telegraf logs all MQTT messages to stdout (viewable with `docker compose logs telegraf`)
 - InfluxDB stores all time-series data for analysis
+
+## SSL-Secured Web Access
+
+Your IoT services are now available with SSL certificates:
+
+🔒 **Secure Web Interfaces:**
+- **Grafana**: https://grafana.iot.ok-it.org
+- **InfluxDB**: https://influxdb.iot.ok-it.org  
+- **Graylog**: https://graylog.iot.ok-it.org
+
+📡 **MQTT Access** (Direct TCP connection):
+- Host: 65.109.89.213
+- Port: 42883 (Plain MQTT)
+
+## SSL Certificate Details
+
+- **Provider**: Let's Encrypt
+- **Auto-renewal**: Enabled via Certbot
+- **Proxy**: Nginx reverse proxy with SSL termination
+- **Security**: HTTPS redirect enabled (HTTP automatically redirects to HTTPS)
+
+## Domain Configuration
+
+All web services are proxied through Nginx:
+- Nginx receives HTTPS traffic on port 443
+- SSL termination handled by Nginx
+- Traffic forwarded to local Docker services
+- WebSocket support enabled for Grafana
+

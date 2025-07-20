@@ -1,17 +1,17 @@
 #!/bin/bash
-# MQTT Testing Script with Secure Passwords
+# MQTT Testing Script with Plain MQTT (Port 1883)
 
 SERVER="65.109.89.213"
-PORT="8883"
+PORT="1883"
 ADMIN_USER="admin"
 ADMIN_PASS="XhVpKd6215miIl2Zl2+d9SLXpbSdt752"
 TEST_USER="test"
 TEST_PASS="uJgfFHeq6QbKghzc1tB7dmGOBkM="
 
-echo "🧪 MQTT IoT Stack Testing with Secure Authentication"
-echo "==================================================="
+echo "🧪 MQTT IoT Stack Testing with Plain MQTT"
+echo "========================================="
 echo ""
-echo "🔗 Server: $SERVER:$PORT"
+echo "🔗 Server: $SERVER:$PORT (Plain MQTT - No TLS)"
 echo ""
 
 echo "🔐 Testing MQTT Authentication:"
