@@ -1,0 +1,119 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iot-mosquitto
+    restart: unless-stopped
+    networks: [iot-network]
+    volumes:
+      - ./mosquitto/conf:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./certs:/certs:ro
+    ports:
+      - "8883:8883"
+
+  telegraf:
+    image: telegraf:1.30
+    container_name: iot-telegraf
+    restart: unless-stopped
+    networks: [iot-network]
+    depends_on: [mosquitto]
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ./certs:/certs:ro
+    environment:
+      - HOST_PROC=/host/proc
+      - HOST_SYS=/host/sys
+      - HOST_ETC=/host/etc
+      - MQTT_SENSOR_USER=${MQTT_SENSOR_USER}
+      - MQTT_SENSOR_PASSWORD=${MQTT_SENSOR_PASSWORD}
+
+  mongo:
+    image: mongo:6
+    container_name: iot-mongo
+    restart: unless-stopped
+    networks: [iot-network]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+
+  opensearch:
+    image: opensearchproject/opensearch:2.5.0
+    container_name: iot-opensearch
+    restart: unless-stopped
+    networks: [iot-network]
+    environment:
+      - discovery.type=single-node
+      - "OPENSEARCH_JAVA_OPTS=-Xms256m -Xmx256m"
+      - plugins.security.disabled=true
+      - "bootstrap.memory_lock=true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es_data:/usr/share/opensearch/data
+
+  graylog:
+    image: graylog/graylog:5.2
+    container_name: iot-graylog
+    restart: unless-stopped
+    networks: [iot-network]
+    depends_on: [mongo, opensearch]
+    environment:
+      GRAYLOG_PASSWORD_SECRET: ${GRAYLOG_PASSWORD_SECRET}
+      GRAYLOG_ROOT_PASSWORD_SHA2: ${GRAYLOG_ROOT_PASSWORD_SHA2}
+      GRAYLOG_HTTP_EXTERNAL_URI: http://localhost:9001/
+      GRAYLOG_ELASTICSEARCH_HOSTS: http://opensearch:9200
+      GRAYLOG_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/graylog?authSource=admin
+    ports:
+      - "9001:9000"        # Web UI
+      - "12201:12201/udp"  # GELF UDP input
+      - "1514:1514"        # Syslog TCP
+      - "1514:1514/udp"    # Syslog UDP
+    volumes:
+      - graylog_data:/usr/share/graylog/data
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: iot-influxdb
+    restart: unless-stopped
+    networks: [iot-network]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: iot-org
+      DOCKER_INFLUXDB_INIT_BUCKET: iot-data
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: telegraf-token
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    ports:
+      - "8086:8086"
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: iot-grafana
+    restart: unless-stopped
+    networks: [iot-network]
+    depends_on: [influxdb]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_INSTALL_PLUGINS: grafana-clock-panel,grafana-simple-json-datasource
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3001:3000"
+
+networks:
+  iot-network:
+    driver: bridge
+
+volumes:
+  es_data:
+  mongo_data:
+  graylog_data:
+  influxdb_data:
+  grafana_data:
