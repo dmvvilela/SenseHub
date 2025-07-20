@@ -1,0 +1,24 @@
+# Sensitive files
+.env
+output.txt
+
+# Data directories
+mosquitto/data/
+volumes/
+certs/*.key
+certs/*.pem
+
+# Docker
+.dockerignore
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Backups
+*.backup
+*.bak
