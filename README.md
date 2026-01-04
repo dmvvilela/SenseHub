@@ -1,205 +1,241 @@
 # IoT Monitoring Stack
 
-Complete dockerized IoT monitoring solution with TLS-secured MQTT, log aggregation, and visualization.
+Complete dockerized IoT monitoring solution with MQTT, time-series storage, log aggregation, and visualization.
 
 ## Architecture
 
-- **Mosquitto**: TLS-secured MQTT broker (port 42883)
-- **Telegraf**: Converts MQTT JSON to GELF format
-- **Graylog**: Log storage and search (port 9000)
-- **InfluxDB**: Time-series database
-- **Grafana**: Dashboards and visualization (port 3000)
-- **MongoDB + Elasticsearch**: Graylog dependencies
+```
+ESP32 Devices ──► Mosquitto (MQTT) ──► Telegraf ──► InfluxDB ──► Grafana
+                                          │
+                                          └──► Graylog (Logs)
+                                                  ├── MongoDB
+                                                  └── OpenSearch
+```
+
+### Services
+
+| Service | Purpose | Port |
+|---------|---------|------|
+| Mosquitto | MQTT message broker | 42883 |
+| Telegraf | Data pipeline (MQTT → InfluxDB) | - |
+| InfluxDB | Time-series database | 42086 |
+| Grafana | Dashboards & visualization | 42001 |
+| Graylog | Log aggregation & search | 42091 |
+| MongoDB | Graylog metadata store | - |
+| OpenSearch | Graylog search backend | - |
 
 ## Quick Start
 
-1. **Start the stack**:
-   ```bash
-   docker-compose up -d
-   ```
+### 1. Configure Environment
 
-2. **Check status**:
-   ```bash
-   docker-compose ps
-   docker-compose logs -f graylog
-   ```
+```bash
+# Copy the example environment file
+cp .env.example .env
 
-3. **Access services**:
-   - Graylog: http://your-server:9000 (admin/check-output.txt)
-   - Grafana: http://your-server:3000 (admin/check-output.txt)
+# Edit with your credentials
+nano .env
+```
+
+Required variables in `.env`:
+- `MQTT_SENSOR_USER` / `MQTT_SENSOR_PASSWORD` - MQTT credentials for devices
+- `INFLUXDB_ADMIN_PASSWORD` / `INFLUXDB_TOKEN` - InfluxDB authentication
+- `GRAFANA_ADMIN_PASSWORD` - Grafana admin password
+- `MONGO_INITDB_ROOT_USERNAME` / `MONGO_INITDB_ROOT_PASSWORD` - MongoDB auth
+- `GRAYLOG_PASSWORD_SECRET` / `GRAYLOG_ROOT_PASSWORD_SHA2` - Graylog auth
+
+### 2. Generate Graylog Password Hash
+
+```bash
+# Generate a secret (minimum 16 characters)
+pwgen -N 1 -s 96
+
+# Generate SHA256 hash of your admin password
+echo -n "your-admin-password" | sha256sum | cut -d" " -f1
+```
+
+### 3. Start the Stack
+
+```bash
+./start.sh
+# or
+docker compose up -d
+```
+
+### 4. Verify Services
+
+```bash
+# Check container health
+docker compose ps
+
+# View logs
+docker compose logs -f
+```
+
+### 5. Access Services
+
+- **Grafana**: http://localhost:42001 (admin / your password)
+- **InfluxDB**: http://localhost:42086 (admin / your password)
+- **Graylog**: http://localhost:42091 (admin / your password)
+- **MQTT**: localhost:42883 (sensor / your password)
 
 ## ESP32 Configuration
 
-Connect your ESP32 devices to MQTT broker:
+Connect your ESP32 devices to the MQTT broker:
 
-- **Host**: your-server-ip
-- **Port**: 42883 (TLS)
-- **Username**: sensor
-- **Password**: (check output.txt)
-- **Topics**: 
-  - `sensors/{device_id}/data` - sensor data
-  - `sensors/{device_id}/status` - device status
-  - `esp32/{device_id}/telemetry` - system telemetry
+| Setting | Value |
+|---------|-------|
+| Host | your-server-ip |
+| Port | 42883 |
+| Username | sensor |
+| Password | (from .env) |
 
-### Sample JSON payload:
+### MQTT Topics
+
+- `sensors/{device_id}/data` - Sensor readings
+- `sensors/{device_id}/status` - Device status
+- `esp32/{device_id}/telemetry` - System telemetry
+- `test/+` - Testing
+
+### Sample JSON Payload
+
 ```json
 {
-  "timestamp": "2024-01-15T10:30:00Z",
+  "timestamp": 1704067200,
+  "device_id": "esp32_01",
   "temperature": 23.5,
   "humidity": 45.2,
   "pressure": 1013.25,
-  "device_id": "esp32_01",
   "rssi": -67,
   "uptime": 3600,
-  "short_message": "Sensor reading",
-  "level": 1
+  "free_heap": 123456
 }
 ```
 
-## SSL Certificates
+## Grafana Dashboard
 
-**Development**: Self-signed certificates are generated automatically.
+A pre-configured IoT sensor dashboard is included with:
+- Temperature & humidity time-series charts
+- WiFi signal strength (RSSI) gauge
+- Device uptime counter
+- Free heap memory monitor
+- Device status table
 
-**Production**: Replace certificates in `certs/` directory:
-- `fullchain.pem` - Certificate chain
-- `server.pem` - Server certificate  
-- `server.key` - Private key
+Access at: Grafana → Dashboards → IoT → IoT Sensor Dashboard
 
-### Using Let's Encrypt with Caddy:
-```bash
-# Install Caddy
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
-sudo apt update && sudo apt install caddy
+## Data Retention
 
-# Create Caddyfile
-echo "your-domain.com {
-  reverse_proxy localhost:9000
-  tls {
-    on_demand
-  }
-}" > Caddyfile
+InfluxDB is configured with a **30-day retention policy** by default. Data older than 30 days is automatically deleted.
 
-# Copy certificates to certs/
-sudo cp /var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/your-domain.com/your-domain.com.crt certs/fullchain.pem
-sudo cp /var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/your-domain.com/your-domain.com.key certs/server.key
-```
+To modify, change `DOCKER_INFLUXDB_INIT_RETENTION` in docker-compose.yml.
 
-## Graylog Configuration
+## SSL/TLS Configuration
 
-1. **Create GELF Input**:
-   - Go to System → Inputs
-   - Launch new GELF UDP input on port 12201
-   - Set node to "All nodes"
+### Development
+Self-signed certificates work out of the box.
 
-2. **Create Index**:
-   - Go to System → Indices
-   - Create rotation/retention policies as needed
+### Production
+1. Place your certificates in `certs/`:
+   - `fullchain.pem` - Certificate chain
+   - `server.pem` - Server certificate
+   - `server.key` - Private key
 
-## Grafana Setup
+2. Configure Nginx reverse proxy for SSL termination (see nginx config examples).
 
-1. **Login**: admin / (check output.txt)
-2. **InfluxDB datasource** is pre-configured
-3. **Import dashboards** for IoT visualization
+## Service Health Checks
+
+All services include Docker health checks:
+- Services wait for dependencies to be healthy before starting
+- Automatic restart on failure
+- Health status visible via `docker compose ps`
 
 ## Maintenance
 
 ```bash
 # View logs
-docker-compose logs -f [service-name]
+docker compose logs -f [service-name]
 
-# Restart service
-docker-compose restart [service-name]
+# Restart a service
+docker compose restart [service-name]
 
 # Update images
-docker-compose pull && docker-compose up -d
+docker compose pull && docker compose up -d
 
-# Backup data
-docker-compose exec mongo mongodump --out /data/db/backup
-docker-compose exec influxdb influx backup /var/lib/influxdb2/backup
+# Backup InfluxDB
+docker compose exec influxdb influx backup /var/lib/influxdb2/backup
 
-# Reset passwords
-source .env && echo $GRAYLOG_ROOT_PASSWORD
+# Backup MongoDB (Graylog)
+docker compose exec mongo mongodump --out /data/db/backup
+
+# Stop everything
+./stop.sh
+```
+
+## Testing MQTT
+
+```bash
+# Subscribe to all topics
+./monitor-mqtt.sh
+
+# Send test message
+./test-mqtt.sh
+
+# Manual test
+mosquitto_pub -h localhost -p 42883 -u sensor -P "your-password" \
+  -t "test/hello" -m '{"message": "hello"}'
 ```
 
 ## Troubleshooting
 
-- **MQTT connection issues**: Check certificates and firewall
-- **Telegraf not receiving**: Check MQTT credentials and topics
-- **Graylog not starting**: Check MongoDB and Elasticsearch health
-- **No data in Grafana**: Verify InfluxDB connection and Telegraf output
+| Issue | Solution |
+|-------|----------|
+| MQTT connection refused | Check firewall, verify credentials in .env |
+| Telegraf not receiving data | Verify MQTT credentials match .env |
+| Graylog not starting | Wait for OpenSearch health check (can take 60s+) |
+| No data in Grafana | Check InfluxDB connection, verify Telegraf logs |
+| OpenSearch OOM | Increase `OPENSEARCH_JAVA_OPTS` memory |
+
+### Check Service Health
+
+```bash
+# All services
+docker compose ps
+
+# Specific service logs
+docker compose logs graylog
+docker compose logs telegraf
+```
 
 ## Security Notes
 
-- Change default passwords (stored in output.txt)
-- Use proper SSL certificates in production
-- Configure firewall rules
-- Enable authentication for all services
-- Regular security updates
+- Store credentials only in `.env` (gitignored)
+- Use strong passwords (generated tokens recommended)
+- Enable firewall rules for exposed ports
+- Use SSL/TLS in production
+- Regularly update Docker images
 
 ## File Structure
 
 ```
-/opt/iot/
-├── docker-compose.yml           # Main orchestration
-├── .env                        # Environment variables
-├── output.txt                  # Generated passwords
-├── README.md                   # This file
+iot/
+├── docker-compose.yml          # Service orchestration
+├── .env.example                # Environment template
+├── .env                        # Your credentials (gitignored)
+├── start.sh                    # Start all services
+├── stop.sh                     # Stop all services
+├── test-mqtt.sh                # MQTT testing
+├── monitor-mqtt.sh             # MQTT monitoring
 ├── certs/                      # SSL certificates
-├── mosquitto/conf/             # MQTT broker config
-├── telegraf/                   # Telegraf configuration
-└── grafana/provisioning/       # Grafana auto-config
+├── mosquitto/
+│   └── conf/
+│       ├── mosquitto.conf      # MQTT broker config
+│       └── passwd              # MQTT user credentials
+├── telegraf/
+│   └── telegraf.conf           # Data pipeline config
+└── grafana/
+    └── provisioning/
+        ├── dashboards/
+        │   ├── dashboard.yml   # Dashboard provisioning
+        │   └── iot-sensors.json # Pre-built dashboard
+        └── datasources/
+            └── influxdb.yml    # InfluxDB connection
 ```
-
-## Current Status - Known Issues
-
-**⚠️ Graylog is currently not accessible** due to Elasticsearch/OpenSearch compatibility issues on this server.
-
-**✅ Working Services:**
-- **MQTT Broker**: 65.109.89.213:42883 (Ready for ESP32 connections)
-- **Telegraf**: Converting MQTT → InfluxDB (Working)
-- **InfluxDB**: http://65.109.89.213:42086 (Time-series database - Working)
-- **Grafana**: http://65.109.89.213:42001 (Dashboards - Working)
-
-**🔧 Graylog Troubleshooting:**
-The issue is with Elasticsearch/OpenSearch not starting properly on this server configuration. 
-This is likely due to memory mapping or security policies.
-
-**🚀 You can still use the IoT stack for:**
-1. MQTT data collection from ESP32 devices
-2. Time-series data storage in InfluxDB
-3. Real-time dashboards in Grafana
-4. Data visualization and monitoring
-
-**📊 Alternative Logging:**
-- Telegraf logs all MQTT messages to stdout (viewable with `docker compose logs telegraf`)
-- InfluxDB stores all time-series data for analysis
-
-## SSL-Secured Web Access
-
-Your IoT services are now available with SSL certificates:
-
-🔒 **Secure Web Interfaces:**
-- **Grafana**: https://grafana.iot.ok-it.org
-- **InfluxDB**: https://influxdb.iot.ok-it.org  
-- **Graylog**: https://graylog.iot.ok-it.org
-
-📡 **MQTT Access** (Direct TCP connection):
-- Host: 65.109.89.213
-- Port: 42883 (Plain MQTT)
-
-## SSL Certificate Details
-
-- **Provider**: Let's Encrypt
-- **Auto-renewal**: Enabled via Certbot
-- **Proxy**: Nginx reverse proxy with SSL termination
-- **Security**: HTTPS redirect enabled (HTTP automatically redirects to HTTPS)
-
-## Domain Configuration
-
-All web services are proxied through Nginx:
-- Nginx receives HTTPS traffic on port 443
-- SSL termination handled by Nginx
-- Traffic forwarded to local Docker services
-- WebSocket support enabled for Grafana
-

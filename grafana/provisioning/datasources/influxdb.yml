@@ -7,10 +7,10 @@ datasources:
     url: http://influxdb:8086
     jsonData:
       version: Flux
-      organization: iot-org
-      defaultBucket: iot-data
+      organization: ${INFLUXDB_ORG}
+      defaultBucket: ${INFLUXDB_BUCKET}
       tlsSkipVerify: true
     secureJsonData:
-      token: telegraf-token-secure
+      token: ${INFLUXDB_TOKEN}
     isDefault: true
     editable: true
