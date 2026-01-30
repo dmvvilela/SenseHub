@@ -1,5 +1,5 @@
 /*
-  ESP32 IoT Sensor Example
+  ESP32 SenseHub Sensor Example
   Connects to TLS-secured MQTT broker and sends sensor data
   
   Required Libraries:

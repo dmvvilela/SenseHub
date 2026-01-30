@@ -1,9 +1,9 @@
 services:
   mosquitto:
     image: eclipse-mosquitto:2
-    container_name: iot-mosquitto
+    container_name: sensehub-mosquitto
     restart: unless-stopped
-    networks: [iot-network]
+    networks: [sensehub-network]
     volumes:
       - ./mosquitto/conf:/mosquitto/config
       - ./mosquitto/data:/mosquitto/data
@@ -19,9 +19,9 @@ services:
 
   telegraf:
     image: telegraf:1.30
-    container_name: iot-telegraf
+    container_name: sensehub-telegraf
     restart: unless-stopped
-    networks: [iot-network]
+    networks: [sensehub-network]
     depends_on:
       mosquitto:
         condition: service_healthy
@@ -48,9 +48,9 @@ services:
 
   mongo:
     image: mongo:6
-    container_name: iot-mongo
+    container_name: sensehub-mongo
     restart: unless-stopped
-    networks: [iot-network]
+    networks: [sensehub-network]
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
@@ -65,9 +65,9 @@ services:
 
   opensearch:
     image: opensearchproject/opensearch:2.12.0
-    container_name: iot-opensearch
+    container_name: sensehub-opensearch
     restart: unless-stopped
-    networks: [iot-network]
+    networks: [sensehub-network]
     environment:
       - discovery.type=single-node
       - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
@@ -93,9 +93,9 @@ services:
 
   graylog:
     image: graylog/graylog:5.2
-    container_name: iot-graylog
+    container_name: sensehub-graylog
     restart: unless-stopped
-    networks: [iot-network]
+    networks: [sensehub-network]
     depends_on:
       mongo:
         condition: service_healthy
@@ -123,15 +123,15 @@ services:
 
   influxdb:
     image: influxdb:2.7
-    container_name: iot-influxdb
+    container_name: sensehub-influxdb
     restart: unless-stopped
-    networks: [iot-network]
+    networks: [sensehub-network]
     environment:
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_ADMIN_USER:-admin}
       DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD}
-      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-iot-org}
-      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-iot-data}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-sensehub-org}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-sensehub-data}
       DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN}
       DOCKER_INFLUXDB_INIT_RETENTION: 30d
     volumes:
@@ -147,9 +147,9 @@ services:
 
   grafana:
     image: grafana/grafana:10.4.0
-    container_name: iot-grafana
+    container_name: sensehub-grafana
     restart: unless-stopped
-    networks: [iot-network]
+    networks: [sensehub-network]
     depends_on:
       influxdb:
         condition: service_healthy
@@ -157,8 +157,8 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_INSTALL_PLUGINS: grafana-clock-panel,grafana-simple-json-datasource
       INFLUXDB_TOKEN: ${INFLUXDB_TOKEN}
-      INFLUXDB_ORG: ${INFLUXDB_ORG:-iot-org}
-      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-iot-data}
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-sensehub-org}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-sensehub-data}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -172,7 +172,7 @@ services:
       start_period: 30s
 
 networks:
-  iot-network:
+  sensehub-network:
     driver: bridge
 
 volumes:

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Dockerized IoT monitoring stack that collects sensor data from ESP32 devices via MQTT, stores in InfluxDB, and visualizes in Grafana. Optional log aggregation via Graylog.
+SenseHub - Dockerized IoT sensor monitoring stack that collects data from ESP32 devices via MQTT, stores in InfluxDB, and visualizes in Grafana. Optional log aggregation via Graylog.
 
 ## Architecture
 

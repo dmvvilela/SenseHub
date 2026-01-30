@@ -1,6 +1,6 @@
-# IoT Monitoring Stack
+# SenseHub
 
-Complete dockerized IoT monitoring solution with MQTT, time-series storage, log aggregation, and visualization.
+Dockerized IoT sensor monitoring stack with MQTT, time-series storage, log aggregation, and visualization.
 
 ## Architecture
 
@@ -113,14 +113,14 @@ Connect your ESP32 devices to the MQTT broker:
 
 ## Grafana Dashboard
 
-A pre-configured IoT sensor dashboard is included with:
+A pre-configured sensor dashboard is included with:
 - Temperature & humidity time-series charts
 - WiFi signal strength (RSSI) gauge
 - Device uptime counter
 - Free heap memory monitor
 - Device status table
 
-Access at: Grafana → Dashboards → IoT → IoT Sensor Dashboard
+Access at: Grafana → Dashboards → SenseHub → SenseHub Sensor Dashboard
 
 ## Data Retention
 
@@ -216,7 +216,7 @@ docker compose logs telegraf
 ## File Structure
 
 ```
-iot/
+sensehub/
 ├── docker-compose.yml          # Service orchestration
 ├── .env.example                # Environment template
 ├── .env                        # Your credentials (gitignored)

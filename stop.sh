@@ -1,7 +1,7 @@
 #!/bin/bash
-# IoT Stack Stop Script
+# SenseHub Stop Script
 
-echo "🛑 Stopping IoT Monitoring Stack..."
+echo "🛑 Stopping SenseHub..."
 docker compose down
 
 echo "✅ All services stopped"

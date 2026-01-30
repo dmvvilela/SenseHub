@@ -1,4 +1,4 @@
-# IoT Stack Architecture Diagram
+# SenseHub Architecture Diagram
 
 ## Data Flow & Service Connections
 
@@ -18,7 +18,7 @@
                              v
     ┌─────────────────────────────────────────────────────────────┐
     │                🐳 DOCKER NETWORK                            │
-    │                   (iot-network)                             │
+    │                   (sensehub-network)                             │
     │                                                             │
     │  ┌─────────────────┐    ┌─────────────────┐                │
     │  │   📡 MOSQUITTO  │    │   🔄 TELEGRAF   │                │
@@ -37,7 +37,7 @@
     │  │   💾 INFLUXDB   │    │   📄 CONSOLE    │                │
     │  │   Time-series   │    │   Logs (stdout) │                │
     │  │   Port: 8086    │    │                 │                │
-    │  │   Bucket: iot   │    └─────────────────┘                │
+    │  │   Bucket: sensehub │    └─────────────────┘                │
     │  └─────────┬───────┘                                       │
     │            │                                               │
     │            └─────────────────┐                             │
@@ -64,7 +64,7 @@
                              │
     ┌─────────────────────────────────────────────────────────────┐
     │                    🌐 HOST SYSTEM                           │
-    │                 (65.109.89.213)                            │
+    │                 (your-server-ip)                            │
     │                                                             │
     │  Port 8883 → MQTT Broker     (ESP32 & External Access)     │
     │  Port 3001 → Grafana         (Web Dashboard)               │
@@ -95,7 +95,7 @@
 💾 **INFLUXDB** (Time-Series Database)
 - Stores sensor data with timestamps
 - Provides query interface for Grafana
-- Bucket: iot-data, Organization: iot-org
+- Bucket: sensehub-data, Organization: sensehub-org
 - Externally accessible on port 8086
 
 📊 **GRAFANA** (Visualization)

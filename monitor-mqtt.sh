@@ -1,12 +1,16 @@
 #!/bin/bash
-# Real-time MQTT Monitor with Plain MQTT
+# SenseHub Real-time MQTT Monitor
+
+SERVER="${MQTT_HOST:-localhost}"
+PORT="${MQTT_PORT:-42883}"
+USER="${MQTT_USER:-sensor}"
+PASS="${MQTT_PASSWORD:-changeme}"
 
 echo "📡 MQTT Monitor - Press Ctrl+C to stop"
 echo "======================================"
 echo ""
-echo "Listening on: 65.109.89.213:1883 (Plain MQTT)"
+echo "Listening on: $SERVER:$PORT"
 echo "Topics: All (#)"
-echo "User: test"
 echo ""
 
-mosquitto_sub -h 65.109.89.213 -p 1883 -u test -P 'uJgfFHeq6QbKghzc1tB7dmGOBkM=' -t '#' -v
+mosquitto_sub -h $SERVER -p $PORT -u $USER -P $PASS -t '#' -v

@@ -1,7 +1,7 @@
 #!/bin/bash
-# IoT Stack Startup Script
+# SenseHub Startup Script
 
-echo "🚀 Starting IoT Monitoring Stack..."
+echo "🚀 Starting SenseHub..."
 
 # Check if .env exists
 if [ ! -f .env ]; then
@@ -35,4 +35,4 @@ echo ""
 echo "🔑 Login credentials are in output.txt"
 echo "📚 Full documentation in README.md"
 echo ""
-echo "✅ IoT Stack is starting up!"
+echo "✅ SenseHub is starting up!"
